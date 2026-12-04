@@ -1,7 +1,7 @@
 {
-  "name": "Касса",
-  "short_name": "Касса",
-  "description": "Кунлик касса қолдиғи, кирим ва чиқимлар",
+  "name": "Kassa",
+  "short_name": "Kassa",
+  "description": "Kunlik kassa qoldiği, kirim va çiqimlar",
   "lang": "uz",
   "start_url": "./",
   "scope": "./",
