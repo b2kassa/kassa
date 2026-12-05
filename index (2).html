@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Kassa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d2b26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kassa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#0d2b26;overflow:hidden}
+  body{padding-top:env(safe-area-inset-top);box-sizing:border-box;font:15px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#eaf5f0}
+  iframe{position:fixed;left:0;right:0;bottom:0;top:env(safe-area-inset-top);width:100%;height:calc(100% - env(safe-area-inset-top));border:0;background:#0d2b26}
+  /* Очилиш экрани — илованинг кириш экрани билан бир хил (банкнота) */
+  .ochilish{position:fixed;inset:0;z-index:2;display:grid;place-items:center;transition:opacity .25s;
+    background:radial-gradient(120% 70% at 100% 0%,rgba(200,164,77,.16),transparent 55%),
+      repeating-radial-gradient(circle at 90% 12%,rgba(255,255,255,.045) 0 1px,transparent 1px 7px),
+      linear-gradient(165deg,#124a3e 0%,#0d2b26 70%)}
+  .ochilish.yoq{opacity:0;pointer-events:none}
+  .ochilish img{width:84px;height:84px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .ochilish p{margin:18px 0 0;color:rgba(234,245,240,.8);text-align:center}
+  .ochilish .nuqta{display:flex;gap:6px;justify-content:center;margin-top:14px}
+  .ochilish .nuqta i{width:7px;height:7px;border-radius:50%;background:#c8a44d;opacity:.3;animation:n 1.2s infinite}
+  .ochilish .nuqta i:nth-child(2){animation-delay:.2s}.ochilish .nuqta i:nth-child(3){animation-delay:.4s}
+  @keyframes n{40%{opacity:1}}
+  .ochilish button{margin-top:16px;padding:12px 22px;border:0;border-radius:12px;background:linear-gradient(180deg,#e3c97f,#c8a44d);color:#0d2b26;font:inherit;font-weight:600}
+  @media (prefers-reduced-motion:reduce){.ochilish{transition:none}.ochilish .nuqta i{animation:none;opacity:.8}}
+</style>
+</head>
+<body>
+<!-- Apps Script «Веб-приложение» ҳаволаси (…/exec). Развертывание янгиланса ҳам ўзгармайди. -->
+<script>var ILOVA_URL = 'https://script.google.com/macros/s/AKfycbwphmWpfI2JK7QX78PuCdZ5uR569Ll_yHv5nqcqqSSBBW5y_F_4BJ2Eio3mNu7FB_pL/exec';</script>
+
+<div class="ochilish" id="oc"><div style="text-align:center"><img src="icon-192.png" alt=""><p id="oct">Kassa oçilmoqda…</p><div class="nuqta" id="nq"><i></i><i></i><i></i></div></div></div>
+<iframe id="ilova" title="Kassa" allow="clipboard-write"></iframe>
+<script>
+  var f = document.getElementById('ilova'), oc = document.getElementById('oc'), oct = document.getElementById('oct'), nq = document.getElementById('nq');
+  var tayyor = false, sekinT = 0, zaxiraT = 0;
+  function yashir() { tayyor = true; clearTimeout(sekinT); clearTimeout(zaxiraT); oc.classList.add('yoq'); }
+  function och() {
+    tayyor = false; oc.classList.remove('yoq'); nq.style.display = '';
+    if (!navigator.onLine) { nq.style.display = 'none'; oct.innerHTML = 'Internet yöq.<br>Ulaniş tiklangaç, qayta oçing.<br><button onclick="och()">Qayta uriniş</button>'; return; }
+    oct.textContent = 'Kassa oçilmoqda…';
+    f.src = ILOVA_URL;
+    clearTimeout(sekinT);
+    sekinT = setTimeout(function () { if (!tayyor) { oct.innerHTML = 'Internet sekin, kutilmoqda…<br><button onclick="och()">Qayta uriniş</button>'; } }, 20000);
+  }
+  // Илова ўзи «тайёрман» деб хабар беради — шунда оқ экран кўринмайди
+  window.addEventListener('message', function (ev) { if (ev.data === 'kassa-tayyor') yashir(); });
+  f.addEventListener('load', function () { clearTimeout(zaxiraT); zaxiraT = setTimeout(function () { if (!tayyor) yashir(); }, 6000); });  // эски илова версияси учун захира
+  window.addEventListener('online', function () { if (!tayyor) och(); });
+  window.addEventListener('offline', function () { if (!tayyor) och(); });
+  // 30 дақиқадан кўп ишлатилмай қайта очилса — илова янгидан юкланади (янги версия ҳамма телефонга ўзи етиб боради)
+  var yashirindi = 0, QAYTA_DAQ = 30;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { yashirindi = Date.now(); return; }
+    if (yashirindi && Date.now() - yashirindi > QAYTA_DAQ * 60000) { yashirindi = 0; och(); }
+  });
+  // iPhone баъзан саҳифани «музлатилган» ҳолдан қайтаради (visibilitychange келмаслиги мумкин)
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted && yashirindi && Date.now() - yashirindi > QAYTA_DAQ * 60000) { yashirindi = 0; och(); } });
+  och();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
